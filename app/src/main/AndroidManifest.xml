@@ -1,0 +1,40 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+  <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
+  <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32"/>
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+  <uses-permission android:name="android.permission.INTERNET"/>
+  <uses-permission android:name="android.permission.VIBRATE"/>
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
+  <queries><package android:name="org.kustom.lockscreen"/><package android:name="org.kustom.widget"/></queries>
+  <application android:icon="@mipmap/ic_launcher" android:label="Study Dashboard" android:supportsRtl="true" android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+    <activity android:name=".MainActivity" android:exported="true">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+      <intent-filter><action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="text/plain"/></intent-filter>
+    </activity>
+    <activity android:name=".Cmd" android:exported="true" android:theme="@android:style/Theme.NoDisplay" android:taskAffinity="" android:excludeFromRecents="true" android:noHistory="true" android:showWhenLocked="true">
+      <intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><data android:scheme="studydash"/></intent-filter>
+    </activity>
+    <activity android:name=".Video" android:exported="false" android:showWhenLocked="true" android:excludeFromRecents="true" android:taskAffinity="com.study.dashboard.video" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"/>
+    <activity android:name=".Library" android:exported="false" android:showWhenLocked="true"/>
+    <activity android:name=".Reader" android:exported="false" android:showWhenLocked="true" android:taskAffinity="com.study.dashboard.pdf" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"/>
+    <activity android:name=".Sounds" android:exported="false" android:showWhenLocked="true" android:theme="@android:style/Theme.DeviceDefault.Dialog.NoActionBar"/>
+    <service android:name=".SoundService" android:exported="false" android:foregroundServiceType="mediaPlayback"/>
+    <activity android:name=".SettingsPage" android:exported="false"/>
+    <receiver android:name=".SquareWidget" android:exported="false" android:label="Study Dashboard (زوايا ممتلئة)">
+      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_square_info"/>
+    </receiver>
+    <receiver android:name=".Widget" android:exported="false">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+        <action android:name="android.intent.action.BOOT_COMPLETED"/>
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+        <action android:name="android.intent.action.TIME_SET"/>
+        <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info"/>
+    </receiver>
+  </application>
+</manifest>
