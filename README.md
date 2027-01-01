@@ -1,7 +1,11 @@
 # Study Dashboard
 
 تطبيق Android أصلي (Kotlin، بدون مكتبات خارجية، minSdk 31): مؤقت تركيز ومهام وPDF وقوائم يوتيوب وأصوات وودجتين.
-الإصدار الحالي 5.0 (versionCode 30).
+الإصدار الحالي 5.1 (versionCode 31).
+
+## الجديد في 5.1
+- نافذة المهمة (جديدة / تعديل) صارت لوحة سفلية بألوان الثيم وخط Cairo مثل لوحة الإعدادات.
+- اختيار ملف PDF للمهمة صار بنفس الشكل، مع المادة تحت كل ملف وإطار حول الملف المختار.
 
 ## البنية
 - `app/src/main/java/com/study/dashboard/` كل الكود
@@ -16,7 +20,7 @@
 | Timer | منطق الجولات والراحة (دوال صافية) |
 | Store | الحفظ: المهام، المدد، الإحصاءات، الثيم. `look` = لون الفترة الحالية |
 | Theme | `THEMES` و`BREAK` (لون الراحة) |
-| MainActivity | شاشة المؤقت (`changed`) والإعدادات (`drawSettings`) وخلفية الموج (`Liquid`) |
+| MainActivity | شاشة المؤقت (`changed`) والإعدادات (`drawSettings`) وخلفية الموج (`Liquid`) ولوحات المهام (`sheet`, `edit`, `pickPdf`) |
 | Nav | شريط الأقسام الأربعة و`SettingsPage` |
 | Widget | الودجتان، المنبهات (`schedule`)، أوامر الأزرار |
 | Notes | إشعار المؤقت وتنبيه تبدل الفترة |
@@ -32,7 +36,7 @@
 | التعديل | الملفات |
 |---|---|
 | المؤقت والجولات | Timer, MainActivity, Widget |
-| المهام | Store, MainActivity (`edit`), Widget |
+| المهام | Store, MainActivity (`edit`, `pickPdf`), Widget |
 | الإعدادات والإحصاءات | MainActivity (`drawSettings`), Store |
 | الألوان والراحة | Theme, Store (`look`), Watch، ورسومات `drawable/{bg,hero,soft,cream}N` (الرقم 5 للراحة) |
 | الودجت | Widget, `layout/widget.xml` و`row.xml` **ونسختاهما `_square`**, `xml/widget*_info.xml` |

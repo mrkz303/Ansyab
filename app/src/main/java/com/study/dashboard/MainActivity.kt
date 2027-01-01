@@ -9,6 +9,7 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
 import android.text.InputType
+import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.widget.*
@@ -294,29 +295,72 @@ open class MainActivity : Activity() {
         }
     }
 
+    /** لوحة سفلية بنفس شكل لوحة الإعدادات */
+    private fun sheet(title: String): Pair<AlertDialog, LinearLayout> {
+        val th = s.look
+        val col = column().apply { background = box(th.card, 28); setPadding(dp(20), dp(18), dp(20), dp(18)); layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        col.addView(cText(title, 20f, th.ink, 900), -1, -2)
+        val d = AlertDialog.Builder(this).setView(ScrollView(this).apply { addView(col) }).create()
+        d.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        d.window?.setGravity(Gravity.BOTTOM)
+        return d to col
+    }
+
     private fun edit(k: Task?) {
-        val input = EditText(this).apply { setText(k?.title ?: ""); hint = "اسم المهمة" }
+        val th = s.look
+        val (d, col) = sheet(if (k == null) "مهمة جديدة" else "تعديل المهمة")
+        val input = EditText(this).apply {
+            setText(k?.title ?: ""); hint = "اسم المهمة"
+            inputType = InputType.TYPE_CLASS_TEXT
+            typeface = cairo(600); textSize = 17f; setTextColor(th.ink); setHintTextColor(th.muted)
+            background = box(th.line, 18); setPadding(dp(16), dp(12), dp(16), dp(12))
+        }
+        col.addView(input, at(-1, -2, top = 14))
         var pdf = k?.pdf ?: 0L
-        val pick = Button(this)
+        val pick = cText("", 15f, th.focus, 900).apply {
+            background = box(th.line, 18); setPadding(dp(16), 0, dp(16), 0)
+            maxLines = 1; ellipsize = TextUtils.TruncateAt.END
+        }
         fun label() { pick.text = Pdfs.all(this).find { it.id == pdf }?.let { "PDF: " + it.name } ?: "ربط ملف PDF" }
         label()
-        pick.setOnClickListener {
-            val all = Pdfs.all(this)
-            val names = (listOf("بدون ملف") + all.map { it.subject + " — " + it.name }).toTypedArray()
-            AlertDialog.Builder(this).setItems(names) { _, i -> pdf = if (i == 0) 0L else all[i - 1].id; label() }.show()
+        pick.setOnClickListener { pickPdf(pdf) { pdf = it; label() } }
+        col.addView(pick, at(-1, dp(52), top = 10))
+        val actions = row()
+        actions.addView(button(0, "إلغاء", th.line, th.ink, 18, 17f) { d.dismiss() }, at(0, dp(52), weight = 1f))
+        actions.addView(button(0, "حفظ", th.focus, DARK, 18, 17f) {
+            val name = input.text.toString().trim()
+            if (name.isNotEmpty()) {
+                if (k == null) s.add(name)
+                val id = k?.id ?: s.tasks.last().id
+                s.tasks = s.tasks.map { if (it.id == id) it.copy(title = name, pdf = pdf) else it }
+            }
+            d.dismiss(); changed()
+        }, at(0, dp(52), weight = 2f).apply { marginStart = dp(10) })
+        col.addView(actions, at(-1, -2, top = 18))
+        if (k != null) col.addView(cText("حذف المهمة", 14f, th.muted).apply {
+            setPadding(0, dp(14), 0, dp(4))
+            setOnClickListener { s.tasks = s.tasks.filter { it.id != k.id }; d.dismiss(); changed() }
+        }, at(-1, -2, top = 4))
+        d.show()
+    }
+
+    private fun pickPdf(current: Long, picked: (Long) -> Unit) {
+        val th = s.look
+        val (d, col) = sheet("ربط ملف PDF")
+        fun item(id: Long, name: String, subject: String) {
+            val item = column().apply {
+                background = box(th.line, 18).apply { if (id == current) setStroke(dp(2), th.focus) }
+                setPadding(dp(16), dp(12), dp(16), dp(12))
+                setOnClickListener { picked(id); d.dismiss() }
+            }
+            item.addView(cText(name, 15f, th.ink).apply { gravity = Gravity.START; maxLines = 1; ellipsize = TextUtils.TruncateAt.END }, -1, -2)
+            if (subject.isNotEmpty()) item.addView(cText(subject, 12f, th.muted, 400).apply { gravity = Gravity.START }, -1, -2)
+            col.addView(item, at(-1, -2, top = 8))
         }
-        val col = column().apply { addView(input); addView(pick) }
-        val d = AlertDialog.Builder(this).setTitle(if (k == null) "مهمة جديدة" else "تعديل المهمة").setView(col)
-            .setPositiveButton("حفظ") { _, _ ->
-                val name = input.text.toString().trim()
-                if (name.isNotEmpty()) {
-                    if (k == null) s.add(name)
-                    val id = k?.id ?: s.tasks.last().id
-                    s.tasks = s.tasks.map { if (it.id == id) it.copy(title = name, pdf = pdf) else it }
-                }
-                changed()
-            }.setNegativeButton("إلغاء", null)
-        if (k != null) d.setNeutralButton("حذف") { _, _ -> s.tasks = s.tasks.filter { it.id != k.id }; changed() }
+        item(0L, "بدون ملف", "")
+        val all = Pdfs.all(this)
+        all.forEach { item(it.id, it.name, it.subject) }
+        if (all.isEmpty()) col.addView(cText("استورد ملفاتك أولاً من قسم ملفاتي", 13f, th.muted, 400), at(-1, -2, top = 12))
         d.show()
     }
 
