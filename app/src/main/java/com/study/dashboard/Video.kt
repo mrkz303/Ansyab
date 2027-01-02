@@ -20,16 +20,60 @@ fun ytRef(text: String): String? =
         ?: Regex("(?:v=|youtu\\.be/|shorts/|live/|embed/)([A-Za-z0-9_-]{11})").find(text)?.groupValues?.get(1)
 
 fun askLink(c: Activity, link: String, after: () -> Unit) {
-    val url = EditText(c).apply { hint = "رابط قائمة التشغيل (أو مقطع)"; setText(link) }
-    val name = EditText(c).apply { hint = "الاسم" }
-    val col = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; addView(url); addView(name) }
-    AlertDialog.Builder(c).setTitle("إضافة قائمة تشغيل").setView(col).setPositiveButton("حفظ") { _, _ ->
-        val s = Store(c)
-        val ref = ytRef(url.text.toString())
-        if (ref == null) Toast.makeText(c, "الرابط غير مفهوم", Toast.LENGTH_LONG).show()
-        else s.videos = s.videos + (ref to name.text.toString().ifBlank { "قائمة ${s.videos.size + 1}" }.replace("\n", " ").replace("\t", " "))
-        after()
-    }.setNegativeButton("إلغاء", null).show()
+    val s = Store(c)
+    val th = s.look
+    fun px(v: Int) = (v * c.resources.displayMetrics.density).toInt()
+    fun round(color: Int, r: Int) = android.graphics.drawable.GradientDrawable().apply { setColor(color); cornerRadius = px(r).toFloat() }
+    fun at(w: Int, h: Int, top: Int = 0, weight: Float = 0f) = LinearLayout.LayoutParams(w, h, weight).apply { topMargin = px(top) }
+    fun label(x: String, size: Float, color: Int, w: Int = 700) = TextView(c).apply {
+        text = x; textSize = size; setTextColor(color); typeface = c.cairo(w); gravity = Gravity.CENTER
+    }
+    fun field(h: String) = EditText(c).apply {
+        hint = h; typeface = c.cairo(600); textSize = 16f; setTextColor(th.ink); setHintTextColor(th.muted); isSingleLine = true
+        background = round(th.bg, 18).apply { setStroke(px(2), th.focus) }
+        setPadding(px(16), px(14), px(16), px(14))
+    }
+    val col = LinearLayout(c).apply {
+        orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+        background = round(th.card, 32); setPadding(px(20), px(12), px(20), px(20))
+    }
+    col.addView(View(c).apply { background = round(th.line, 4) }, at(px(44), px(5)).apply { gravity = Gravity.CENTER_HORIZONTAL })
+    col.addView(label("قائمة تشغيل جديدة", 22f, th.ink, 900).apply { gravity = Gravity.START }, at(-1, -2, 14))
+    col.addView(label("من يوتيوب: مشاركة ← نسخ الرابط", 13f, th.muted).apply { gravity = Gravity.START }, at(-1, -2))
+    val url = field("رابط القائمة أو المقطع").apply { setText(link); textDirection = View.TEXT_DIRECTION_LTR }
+    col.addView(url, at(-1, -2, 14))
+    col.addView(label("📋  لصق الرابط", 14f, th.focus, 900).apply {
+        setPadding(0, px(10), 0, px(10))
+        setOnClickListener {
+            val clip = c.getSystemService(android.content.ClipboardManager::class.java).primaryClip
+            if (clip != null && clip.itemCount > 0) url.setText(clip.getItemAt(0).coerceToText(c))
+        }
+    }, at(-1, -2))
+    val name = field("اسم القائمة، مثل: فيز 201")
+    col.addView(name, at(-1, -2))
+    val dialog = AlertDialog.Builder(c).setView(ScrollView(c).apply { addView(col) }).create()
+    val actions = LinearLayout(c)
+    actions.addView(label("حفظ", 17f, DARK, 900).apply {
+        background = round(th.focus, 20)
+        setOnClickListener {
+            val ref = ytRef(url.text.toString())
+            if (ref == null) url.error = "الرابط غير مفهوم"
+            else {
+                val title = name.text.toString().ifBlank { "قائمة ${s.videos.size + 1}" }.replace("\n", " ").replace("\t", " ")
+                s.videos = s.videos + (ref to title)
+                dialog.dismiss()
+                after()
+            }
+        }
+    }, at(0, px(54), weight = 2f))
+    actions.addView(label("إلغاء", 15f, th.ink).apply {
+        background = round(th.line, 20)
+        setOnClickListener { dialog.dismiss() }
+    }, at(0, px(54), weight = 1f).apply { marginStart = px(8) })
+    col.addView(actions, at(-1, -2, 18))
+    dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+    dialog.window?.setGravity(Gravity.BOTTOM)
+    dialog.show()
 }
 
 /** مشغل يظهر فوق شاشة القفل، يعرض مقاطعك فقط */

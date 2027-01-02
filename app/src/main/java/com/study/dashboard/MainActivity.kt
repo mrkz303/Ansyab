@@ -9,7 +9,6 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
 import android.text.InputType
-import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.widget.*
@@ -71,7 +70,7 @@ open class MainActivity : Activity() {
     private fun cText(x: String, size: Float, color: Int, w: Int = 700) = tv(x, size, color).apply { typeface = cairo(w); includeFontPadding = false; gravity = Gravity.CENTER }
     private fun button(icon: Int, text: String, bg: Int, fg: Int, r: Int, size: Float, click: () -> Unit) = LinearLayout(this).apply {
         gravity = Gravity.CENTER; background = box(bg, r); setOnClickListener { click() }
-        if (icon != 0) addView(ImageView(context).apply { setImageResource(icon); setColorFilter(if (text.isEmpty()) DARK else fg) })
+        if (icon != 0) addView(ImageView(context).apply { setImageResource(icon); setColorFilter(fg) })
         if (text.isNotEmpty()) addView(cText(text, size, fg, 900).apply { setPadding(dp(8), 0, dp(8), 0) })
     }
     private fun at(w: Int, h: Int, side: Int = 0, top: Int = 0, weight: Float = 0f) =
@@ -87,6 +86,8 @@ open class MainActivity : Activity() {
         val switched = shown.let { it != null && it.focus != t.focus }
         shown = t
         val th = s.look
+        val isOcean = t.focus && s.themeId == 1
+        val heroFg = if (isOcean) 0xFFF4F7FF.toInt() else DARK
         if (switched) announce(s, t.focus)
         window.statusBarColor = th.grad[1]
         window.navigationBarColor = th.bg
@@ -101,11 +102,13 @@ open class MainActivity : Activity() {
             }
             setPadding(dp(28), dp(36), dp(28), dp(30))
         }
-        val head = row(cText(if (t.focus) "وقت التركيز" else t.title + " ☕", if (t.focus) 17f else 24f, DARK, 900))
+        val head = row(cText(if (t.focus) "وقت التركيز" else t.title + " ☕", if (t.focus) 17f else 24f, heroFg, 900))
         head.addView(View(this), at(0, 1, weight = 1f))
         fun tool(res: Int, name: String, active: Boolean, click: () -> Unit) = ImageView(this).apply {
-            setImageResource(res); setColorFilter(if (active) -1 else DARK); scaleType = ImageView.ScaleType.CENTER; contentDescription = name
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(if (active) DARK else 0x26160A08) }
+            setImageResource(res)
+            setColorFilter(if (isOcean) { if (active) 0xFF12295E.toInt() else heroFg } else { if (active) -1 else DARK })
+            scaleType = ImageView.ScaleType.CENTER; contentDescription = name
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(if (isOcean) { if (active) 0xFFEAF1FF.toInt() else 0x24FFFFFF } else { if (active) DARK else 0x26160A08 }) }
             setOnClickListener { click() }
         }
         head.addView(tool(R.drawable.s_head, "الأصوات", Mixer.playing) { startActivity(android.content.Intent(this, Sounds::class.java)) }, at(dp(44), dp(44), 6))
@@ -118,7 +121,7 @@ open class MainActivity : Activity() {
             start()
         } else TextView(this).apply { text = clock(t.remaining(System.currentTimeMillis(), s.cfg)) }
         time.textSize = 100f
-        time.setTextColor(DARK)
+        time.setTextColor(heroFg)
         time.gravity = Gravity.CENTER
         time.typeface = cairo(900)
         time.includeFontPadding = false
@@ -129,25 +132,28 @@ open class MainActivity : Activity() {
             val line = row().apply { gravity = Gravity.CENTER; contentDescription = "الجولات $done من ${s.goal}" }
             group.forEach { i ->
                 line.addView(View(this).apply {
-                    background = GradientDrawable().apply { shape = GradientDrawable.OVAL; if (i < done) setColor(DARK) else setStroke(dp(if (i == done) 3 else 1), DARK) }
+                    background = GradientDrawable().apply { shape = GradientDrawable.OVAL; if (i < done) setColor(heroFg) else setStroke(dp(if (i == done) 3 else 1), heroFg) }
                 }, at(dp(11), dp(11), 4))
             }
             hero.addView(line, at(-1, -2, top = 6))
         }
-        hero.addView(cText(if (!t.focus) "قم تحرك واشرب ماء" else s.linkedName ?: "اختر مهمة من القائمة", 19f, DARK), -1, -2)
+        hero.addView(cText(if (!t.focus) "قم تحرك واشرب ماء" else s.linkedName ?: "اختر مهمة من القائمة", 19f, heroFg), -1, -2)
         val controls = row()
-        controls.addView(button(R.drawable.i_reset, "", th.soft, DARK, 22, 0f) { act("reset") }, at(dp(64), dp(64)))
-        controls.addView(button(if (t.end > 0) R.drawable.i_pause else R.drawable.i_play, if (t.end > 0) "إيقاف" else if (t.left > 0) "استكمال" else "ابدأ", DARK, -1, 22, 22f) { act("toggle") }, at(0, dp(64), 10, weight = 1f))
-        controls.addView(button(R.drawable.i_skip, "", th.soft, DARK, 22, 0f) { act("skip") }, at(dp(64), dp(64)))
+        val controlIcon = if (isOcean) heroFg else DARK
+        val playBg = if (isOcean) 0xFFEAF1FF.toInt() else DARK
+        val playFg = if (isOcean) 0xFF12295E.toInt() else -1
+        controls.addView(button(R.drawable.i_reset, "", th.soft, controlIcon, 22, 0f) { act("reset") }, at(dp(64), dp(64)))
+        controls.addView(button(if (t.end > 0) R.drawable.i_pause else R.drawable.i_play, if (t.end > 0) "إيقاف" else if (t.left > 0) "استكمال" else "ابدأ", playBg, playFg, 22, 22f) { act("toggle") }, at(0, dp(64), 10, weight = 1f))
+        controls.addView(button(R.drawable.i_skip, "", th.soft, controlIcon, 22, 0f) { act("skip") }, at(dp(64), dp(64)))
         hero.addView(controls, at(-1, -2, top = 20))
-        hero.background = Liquid(t, th.grad, dp(40).toFloat())
+        hero.background = if (isOcean) OceanScene(t, s.cfg, dp(40).toFloat()) else Liquid(t, th.grad, dp(40).toFloat())
         box.addView(hero, -1, -2)
         immersive(full)
         navShow(!full)
         if (full) {
             box.setPadding(0, 0, 0, 0)
             hero.gravity = Gravity.CENTER_VERTICAL
-            hero.background = Liquid(t, th.grad, 0f)
+            hero.background = if (isOcean) OceanScene(t, s.cfg, 0f) else Liquid(t, th.grad, 0f)
             hero.minimumHeight = windowManager.maximumWindowMetrics.bounds.height()
             return
         }
@@ -178,7 +184,8 @@ open class MainActivity : Activity() {
         window.insetsController?.setSystemBarsAppearance(8, 24)
         (box.parent as View).setBackgroundColor(th.bg)
         paintNav(3)
-        box.addView(cText("الإعدادات", 30f, DARK, 900).apply {
+        val settingsHeadFg = if (s.themeId == 1 && s.timer.focus) 0xFFF4F7FF.toInt() else DARK
+        box.addView(cText("الإعدادات", 30f, settingsHeadFg, 900).apply {
             background = GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, th.grad).apply {
                 val r = dp(36).toFloat(); cornerRadii = floatArrayOf(0f, 0f, 0f, 0f, r, r, r, r)
             }
@@ -192,7 +199,7 @@ open class MainActivity : Activity() {
         }
         val time = section("المؤقت")
         fun stepper(name: String, value: Int, max: Int, set: (Int) -> Unit) {
-            fun key(x: String, dir: Int) = cText(x, 22f, DARK, 900).apply {
+            fun key(x: String, dir: Int) = cText(x, 22f, if (s.themeId == 1 && s.timer.focus) 0xFFF4F7FF.toInt() else DARK, 900).apply {
                 background = box(th.focus, 22)
                 setOnClickListener {
                     val by = if (max == 30 || value < 5 || (dir < 0 && value <= 5)) 1 else 5
@@ -295,73 +302,60 @@ open class MainActivity : Activity() {
         }
     }
 
-    /** لوحة سفلية بنفس شكل لوحة الإعدادات */
-    private fun sheet(title: String): Pair<AlertDialog, LinearLayout> {
+    private fun sheet(title: String, fill: (LinearLayout, AlertDialog) -> Unit) {
         val th = s.look
-        val col = column().apply { background = box(th.card, 28); setPadding(dp(20), dp(18), dp(20), dp(18)); layoutDirection = View.LAYOUT_DIRECTION_RTL }
-        col.addView(cText(title, 20f, th.ink, 900), -1, -2)
+        val col = column().apply { background = box(th.card, 32); setPadding(dp(20), dp(12), dp(20), dp(20)); layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        col.addView(View(this).apply { background = box(th.line, 4) }, at(dp(44), dp(5)).apply { gravity = Gravity.CENTER_HORIZONTAL })
+        col.addView(cText(title, 22f, th.ink, 900).apply { gravity = Gravity.START }, at(-1, -2, top = 14))
         val d = AlertDialog.Builder(this).setView(ScrollView(this).apply { addView(col) }).create()
+        fill(col, d)
         d.window?.setBackgroundDrawableResource(android.R.color.transparent)
         d.window?.setGravity(Gravity.BOTTOM)
-        return d to col
+        d.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        d.show()
     }
 
-    private fun edit(k: Task?) {
+    private fun edit(k: Task?) = sheet(if (k == null) "مهمة جديدة" else "تعديل المهمة") { col, d ->
         val th = s.look
-        val (d, col) = sheet(if (k == null) "مهمة جديدة" else "تعديل المهمة")
+        var pdf = k?.pdf ?: 0L
         val input = EditText(this).apply {
-            setText(k?.title ?: ""); hint = "اسم المهمة"
-            inputType = InputType.TYPE_CLASS_TEXT
-            typeface = cairo(600); textSize = 17f; setTextColor(th.ink); setHintTextColor(th.muted)
-            background = box(th.line, 18); setPadding(dp(16), dp(12), dp(16), dp(12))
+            setText(k?.title ?: ""); hint = "وش بتذاكر؟"; typeface = cairo(600); textSize = 17f
+            setTextColor(th.ink); setHintTextColor(th.muted); isSingleLine = true
+            background = box(th.bg, 18).apply { setStroke(dp(2), th.focus) }
+            setPadding(dp(16), dp(14), dp(16), dp(14))
         }
         col.addView(input, at(-1, -2, top = 14))
-        var pdf = k?.pdf ?: 0L
-        val pick = cText("", 15f, th.focus, 900).apply {
-            background = box(th.line, 18); setPadding(dp(16), 0, dp(16), 0)
-            maxLines = 1; ellipsize = TextUtils.TruncateAt.END
-        }
-        fun label() { pick.text = Pdfs.all(this).find { it.id == pdf }?.let { "PDF: " + it.name } ?: "ربط ملف PDF" }
+        val file = cText("", 15f, th.ink).apply { background = box(th.line, 18); setPadding(dp(14), dp(14), dp(14), dp(14)); maxLines = 1 }
+        fun label() { file.text = Pdfs.all(this).find { it.id == pdf }?.let { "📄  " + it.name } ?: "📎  ربط ملف PDF" }
         label()
-        pick.setOnClickListener { pickPdf(pdf) { pdf = it; label() } }
-        col.addView(pick, at(-1, dp(52), top = 10))
+        file.setOnClickListener {
+            sheet("اختر ملف") { list, picker ->
+                fun option(name: String, id: Long) = list.addView(cText(name, 15f, if (id == pdf) DARK else th.ink).apply {
+                    background = box(if (id == pdf) th.focus else th.line, 18); setPadding(dp(14), dp(14), dp(14), dp(14))
+                    setOnClickListener { pdf = id; label(); picker.dismiss() }
+                }, at(-1, -2, top = 8))
+                option("بدون ملف", 0L)
+                Pdfs.all(this).forEach { option(it.subject + " · " + it.name, it.id) }
+            }
+        }
+        col.addView(file, at(-1, -2, top = 10))
         val actions = row()
-        actions.addView(button(0, "إلغاء", th.line, th.ink, 18, 17f) { d.dismiss() }, at(0, dp(52), weight = 1f))
-        actions.addView(button(0, "حفظ", th.focus, DARK, 18, 17f) {
+        actions.addView(button(0, "حفظ", th.focus, DARK, 20, 17f) {
             val name = input.text.toString().trim()
-            if (name.isNotEmpty()) {
+            if (name.isEmpty()) input.error = "اكتب اسم المهمة"
+            else {
                 if (k == null) s.add(name)
                 val id = k?.id ?: s.tasks.last().id
                 s.tasks = s.tasks.map { if (it.id == id) it.copy(title = name, pdf = pdf) else it }
+                d.dismiss(); changed()
             }
-            d.dismiss(); changed()
-        }, at(0, dp(52), weight = 2f).apply { marginStart = dp(10) })
+        }, at(0, dp(54), weight = 2f))
+        actions.addView(button(0, "إلغاء", th.line, th.ink, 20, 15f) { d.dismiss() }, at(0, dp(54), 8, weight = 1f))
         col.addView(actions, at(-1, -2, top = 18))
-        if (k != null) col.addView(cText("حذف المهمة", 14f, th.muted).apply {
-            setPadding(0, dp(14), 0, dp(4))
+        if (k != null) col.addView(cText("حذف المهمة", 14f, 0xFFFF7A7A.toInt()).apply {
+            setPadding(0, dp(14), 0, 0)
             setOnClickListener { s.tasks = s.tasks.filter { it.id != k.id }; d.dismiss(); changed() }
-        }, at(-1, -2, top = 4))
-        d.show()
-    }
-
-    private fun pickPdf(current: Long, picked: (Long) -> Unit) {
-        val th = s.look
-        val (d, col) = sheet("ربط ملف PDF")
-        fun item(id: Long, name: String, subject: String) {
-            val item = column().apply {
-                background = box(th.line, 18).apply { if (id == current) setStroke(dp(2), th.focus) }
-                setPadding(dp(16), dp(12), dp(16), dp(12))
-                setOnClickListener { picked(id); d.dismiss() }
-            }
-            item.addView(cText(name, 15f, th.ink).apply { gravity = Gravity.START; maxLines = 1; ellipsize = TextUtils.TruncateAt.END }, -1, -2)
-            if (subject.isNotEmpty()) item.addView(cText(subject, 12f, th.muted, 400).apply { gravity = Gravity.START }, -1, -2)
-            col.addView(item, at(-1, -2, top = 8))
-        }
-        item(0L, "بدون ملف", "")
-        val all = Pdfs.all(this)
-        all.forEach { item(it.id, it.name, it.subject) }
-        if (all.isEmpty()) col.addView(cText("استورد ملفاتك أولاً من قسم ملفاتي", 13f, th.muted, 400), at(-1, -2, top = 12))
-        d.show()
+        }, at(-1, -2))
     }
 
     private fun settings() {
@@ -378,7 +372,7 @@ open class MainActivity : Activity() {
                 val by = if (name.startsWith("عدد") || v < 5 || (dir < 0 && v <= 5)) 1 else 5
                 edit.setText("${(v + dir * by).coerceIn(1, 180)}")
             }
-            fun key(x: String, dir: Int) = cText(x, 22f, DARK, 900).apply { background = box(th.focus, 22); setOnClickListener { step(dir) } }
+            fun key(x: String, dir: Int) = cText(x, 22f, if (s.themeId == 1 && s.timer.focus) 0xFFF4F7FF.toInt() else DARK, 900).apply { background = box(th.focus, 22); setOnClickListener { step(dir) } }
             val line = row(cText(name, 15f, th.ink))
             line.addView(View(this), at(0, 1, weight = 1f))
             line.addView(key("−", -1), at(dp(44), dp(44)))

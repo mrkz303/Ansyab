@@ -75,7 +75,9 @@ open class Widget : AppWidgetProvider() {
             v.setInt(R.id.hero, "setBackgroundResource", res("hero$i"))
             listOf(R.id.reset, R.id.skip).forEach { v.setInt(it, "setBackgroundResource", res("soft$i")) }
             v.setInt(R.id.video, "setBackgroundResource", res("cream$i"))
-            fun put(id: Int, text: String, sp: Float, color: Int = DARK, w: Int = 700) = v.setImageViewBitmap(id, c.label(text, sp, color, w))
+            val ocean = t.focus && s.themeId == 1
+            val labelColor = if (ocean) 0xFFF4F7FF.toInt() else DARK
+            fun put(id: Int, text: String, sp: Float, color: Int = labelColor, w: Int = 700) = v.setImageViewBitmap(id, c.label(text, sp, color, w))
             put(R.id.phase, if (t.focus) "وقت التركيز" else "وقت الراحة ☕", 14f)
             val done = s.sessions(LocalDate.now()).coerceAtMost(s.goal)
             put(R.id.goal, if (s.goal <= 10) "○".repeat(s.goal - done) + "●".repeat(done) else "$done من ${s.goal}", 14f)
@@ -86,9 +88,11 @@ open class Widget : AppWidgetProvider() {
             v.setChronometer(R.id.clock, SystemClock.elapsedRealtime() + (t.end - System.currentTimeMillis()), null, running)
             put(R.id.paused, clock(rem), if (level == 0) 28f else 42f, w = 900)
             put(R.id.task, s.linkedName ?: "اختر مهمة", 14f)
-            put(R.id.go, if (running) "إيقاف" else if (t.left > 0) "استكمال" else "ابدأ", 17f, -1, 900)
-            put(R.id.vlabel, "القوائم", 14f)
+            put(R.id.go, if (running) "إيقاف" else if (t.left > 0) "استكمال" else "ابدأ", 17f, if (ocean) 0xFF12295E.toInt() else -1, 900)
+            put(R.id.vlabel, "القوائم", 14f, if (ocean) 0xFF12295E.toInt() else DARK)
             put(R.id.plabel, "ملف الدراسة", 14f)
+            v.setTextColor(R.id.clock, labelColor)
+            if (ocean) v.setInt(R.id.toggle, "setBackgroundResource", res("cream1"))
             v.setInt(R.id.pdf, "setBackgroundResource", res("soft$i"))
             v.setOnClickPendingIntent(R.id.pdf, PendingIntent.getActivity(c, 3, Intent(c, Reader::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK), PendingIntent.FLAG_IMMUTABLE))
             v.setImageViewResource(R.id.reset, R.drawable.i_reset)
