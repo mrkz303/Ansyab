@@ -36,7 +36,7 @@ fun Activity.announce(s: Store, focus: Boolean) {
     v.text = if (focus) "🎯\nوقت التركيز" else "☕\nوقت الراحة"
     v.textSize = 44f
     v.typeface = cairo(900)
-    v.setTextColor(if (focus && s.themeId == 1) 0xFFF4F7FF.toInt() else DARK)
+    v.setTextColor(if (s.themeId == 1) 0xFFF4F7FF.toInt() else DARK)
     v.gravity = Gravity.CENTER
     v.background = GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, s.look.grad)
     v.setOnClickListener { (v.parent as? ViewGroup)?.removeView(v) }

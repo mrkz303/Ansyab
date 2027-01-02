@@ -70,12 +70,12 @@ open class Widget : AppWidgetProvider() {
             val running = t.end > 0
             val rem = t.remaining(System.currentTimeMillis(), s.cfg)
             val th = s.theme
-            val i = if (t.focus) s.themeId.coerceIn(0, THEMES.size - 1) else 5
+            val i = if (s.themeId == 1) 1 else if (t.focus) s.themeId.coerceIn(0, THEMES.size - 1) else 5
             v.setInt(android.R.id.background, "setBackgroundResource", res("bg$i"))
             v.setInt(R.id.hero, "setBackgroundResource", res("hero$i"))
             listOf(R.id.reset, R.id.skip).forEach { v.setInt(it, "setBackgroundResource", res("soft$i")) }
             v.setInt(R.id.video, "setBackgroundResource", res("cream$i"))
-            val ocean = t.focus && s.themeId == 1
+            val ocean = s.themeId == 1
             val labelColor = if (ocean) 0xFFF4F7FF.toInt() else DARK
             fun put(id: Int, text: String, sp: Float, color: Int = labelColor, w: Int = 700) = v.setImageViewBitmap(id, c.label(text, sp, color, w))
             put(R.id.phase, if (t.focus) "وقت التركيز" else "وقت الراحة ☕", 14f)

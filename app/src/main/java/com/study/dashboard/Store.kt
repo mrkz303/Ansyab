@@ -56,8 +56,8 @@ class Store(c: Context) {
     var videos: List<Pair<String, String>>
         get() = p.getString("videos", "")!!.split("\n").filter { "\t" in it }.map { it.substringBefore("\t") to it.substringAfter("\t") }
         set(v) = p.edit().putString("videos", v.joinToString("\n") { it.first + "\t" + it.second }).apply()
-    /** وقت الراحة تتغير ألوان التطبيق والودجت كلها */
-    val look get() = if (timer.focus) theme else BREAK
+    /** تبقى لوحة المحيط موحدة في التركيز والراحة؛ بقية الثيمات تستخدم لوحة الراحة المعتادة. */
+    val look get() = if (timer.focus || themeId == 1) theme else BREAK
     val cfg get() = Cfg(f, b, longMin * 60_000L)
     val linkedName get() = tasks.find { it.id == linked }?.title
     fun star(id: Long) { tasks = tasks.map { if (it.id == id) it.copy(star = !it.star) else it } }

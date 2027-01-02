@@ -18,6 +18,7 @@ fun Activity.withNav(content: View, tab: Int): View {
     bar.layoutDirection = View.LAYOUT_DIRECTION_RTL
     val root = LinearLayout(this)
     root.orientation = LinearLayout.VERTICAL
+    root.tag = "app-root"
     root.fitsSystemWindows = true
     root.setBackgroundColor(Store(this).look.bg)
     root.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
@@ -45,7 +46,7 @@ private fun Activity.fillNav(bar: LinearLayout, tab: Int) {
         item.gravity = Gravity.CENTER_HORIZONTAL
         val icon = ImageView(this)
         icon.setImageResource(res)
-        icon.setColorFilter(if (i == tab) { if (Store(this).themeId == 1 && Store(this).timer.focus) 0xFF12295E.toInt() else DARK } else th.muted)
+        icon.setColorFilter(if (i == tab) { if (Store(this).themeId == 1) 0xFFF4F7FF.toInt() else DARK } else th.muted)
         icon.scaleType = ImageView.ScaleType.CENTER
         if (i == tab) icon.background = android.graphics.drawable.GradientDrawable().apply { setColor(th.focus); cornerRadius = 20 * d }
         val label = TextView(this)

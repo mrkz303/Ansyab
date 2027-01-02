@@ -1,7 +1,7 @@
 # Study Dashboard
 
 تطبيق Android أصلي (Kotlin، بدون مكتبات خارجية، minSdk 31): مؤقت تركيز ومهام وPDF وقوائم يوتيوب وأصوات وودجتين.
-الإصدار الحالي 5.3 (versionCode 33).
+الإصدار الحالي 5.4 (versionCode 34).
 
 ## البنية
 - `app/src/main/java/com/study/dashboard/` كل الكود
@@ -17,7 +17,7 @@
 | Store | الحفظ: المهام، المدد، الإحصاءات، الثيم. `look` = لون الفترة الحالية |
 | Theme | `THEMES` و`BREAK` (لون الراحة) |
 | MainActivity | شاشة المؤقت (`changed`) والإعدادات (`drawSettings`) وخلفية الموج (`Liquid`) |
-| OceanScene | خلفية ليلية متحركة بثيم محيط (قمر، جبال، وطبقات ماء)؛ تُستخدم فقط عند اختيار محيط |
+| OceanScene | خلفية ليلية متحركة بثيم محيط بأسلوب الرسم المرجعي (قمر صاعد، سحب، جبال وثلوج، وموج البحر)؛ تعمل في التركيز والراحة عند اختيار محيط |
 | Nav | شريط الأقسام الأربعة و`SettingsPage` |
 | Widget | الودجتان، المنبهات (`schedule`)، أوامر الأزرار |
 | Notes | إشعار المؤقت وتنبيه تبدل الفترة |
@@ -35,7 +35,7 @@
 | المؤقت والجولات | Timer, MainActivity, Widget |
 | المهام | Store, MainActivity (`edit`), Widget |
 | الإعدادات والإحصاءات | MainActivity (`drawSettings`), Store |
-| الألوان والراحة | Theme, Store (`look`), Watch، ورسومات `drawable/{bg,hero,soft,cream}N` (الرقم 5 للراحة). ثيم محيط يستخدم مشهد `OceanScene` مع الحفاظ على بقية الثيمات |
+| الألوان والراحة | Theme, Store (`look`), Watch، ورسومات `drawable/{bg,hero,soft,cream}N` (الرقم 5 للراحة). ثيم محيط يستخدم مشهد `OceanScene` في التركيز والراحة مع الحفاظ على بقية الثيمات |
 | الودجت | Widget, `layout/widget.xml` و`row.xml` **ونسختاهما `_square`**, `xml/widget*_info.xml` |
 | PDF | Pdf |
 | قوائم التشغيل | Video, assets/lists.html |

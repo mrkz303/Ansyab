@@ -68,13 +68,25 @@ open class MainActivity : Activity() {
 
     private fun box(color: Int, r: Int) = GradientDrawable().apply { setColor(color); cornerRadius = dp(r).toFloat() }
     private fun cText(x: String, size: Float, color: Int, w: Int = 700) = tv(x, size, color).apply { typeface = cairo(w); includeFontPadding = false; gravity = Gravity.CENTER }
-    private fun button(icon: Int, text: String, bg: Int, fg: Int, r: Int, size: Float, click: () -> Unit) = LinearLayout(this).apply {
+    private fun button(icon: Int, text: String, bg: Int, fg: Int, r: Int, size: Float, iconColor: Int? = null, click: () -> Unit) = LinearLayout(this).apply {
         gravity = Gravity.CENTER; background = box(bg, r); setOnClickListener { click() }
-        if (icon != 0) addView(ImageView(context).apply { setImageResource(icon); setColorFilter(fg) })
+        if (icon != 0) addView(ImageView(context).apply {
+            setImageResource(icon)
+            setColorFilter(iconColor ?: if (text.isEmpty()) DARK else fg)
+        })
         if (text.isNotEmpty()) addView(cText(text, size, fg, 900).apply { setPadding(dp(8), 0, dp(8), 0) })
     }
     private fun at(w: Int, h: Int, side: Int = 0, top: Int = 0, weight: Float = 0f) =
         LinearLayout.LayoutParams(w, h, weight).apply { setMargins(dp(side), dp(top), dp(side), 0) }
+
+    private fun applyStatusBar(color: Int) {
+        window.statusBarColor = color
+        val luminance = (0.2126 * android.graphics.Color.red(color) +
+            0.7152 * android.graphics.Color.green(color) +
+            0.0722 * android.graphics.Color.blue(color)) / 255.0
+        window.insetsController?.setSystemBarsAppearance(if (luminance > 0.55) 8 else 0, 8)
+        window.decorView.findViewWithTag<View>("app-root")?.setBackgroundColor(color)
+    }
 
     private fun changed() {
         Widget.refresh(this)
@@ -86,13 +98,13 @@ open class MainActivity : Activity() {
         val switched = shown.let { it != null && it.focus != t.focus }
         shown = t
         val th = s.look
-        val isOcean = t.focus && s.themeId == 1
+        val isOcean = s.themeId == 1
         val heroFg = if (isOcean) 0xFFF4F7FF.toInt() else DARK
         if (switched) announce(s, t.focus)
-        window.statusBarColor = th.grad[1]
+        val statusColor = if (isOcean) 0xFF101D43.toInt() else th.grad[1]
+        applyStatusBar(statusColor)
         window.navigationBarColor = th.bg
         (box.parent as View).setBackgroundColor(th.bg)
-        window.insetsController?.setSystemBarsAppearance(8, 24)
         paintNav(0)
 
         val hero = column().apply {
@@ -142,9 +154,9 @@ open class MainActivity : Activity() {
         val controlIcon = if (isOcean) heroFg else DARK
         val playBg = if (isOcean) 0xFFEAF1FF.toInt() else DARK
         val playFg = if (isOcean) 0xFF12295E.toInt() else -1
-        controls.addView(button(R.drawable.i_reset, "", th.soft, controlIcon, 22, 0f) { act("reset") }, at(dp(64), dp(64)))
-        controls.addView(button(if (t.end > 0) R.drawable.i_pause else R.drawable.i_play, if (t.end > 0) "إيقاف" else if (t.left > 0) "استكمال" else "ابدأ", playBg, playFg, 22, 22f) { act("toggle") }, at(0, dp(64), 10, weight = 1f))
-        controls.addView(button(R.drawable.i_skip, "", th.soft, controlIcon, 22, 0f) { act("skip") }, at(dp(64), dp(64)))
+        controls.addView(button(R.drawable.i_reset, "", th.soft, controlIcon, 22, 0f, iconColor = controlIcon) { act("reset") }, at(dp(64), dp(64)))
+        controls.addView(button(if (t.end > 0) R.drawable.i_pause else R.drawable.i_play, if (t.end > 0) "إيقاف" else if (t.left > 0) "استكمال" else "ابدأ", playBg, playFg, 22, 22f, iconColor = playFg) { act("toggle") }, at(0, dp(64), 10, weight = 1f))
+        controls.addView(button(R.drawable.i_skip, "", th.soft, controlIcon, 22, 0f, iconColor = controlIcon) { act("skip") }, at(dp(64), dp(64)))
         hero.addView(controls, at(-1, -2, top = 20))
         hero.background = if (isOcean) OceanScene(t, s.cfg, dp(40).toFloat()) else Liquid(t, th.grad, dp(40).toFloat())
         box.addView(hero, -1, -2)
@@ -180,11 +192,10 @@ open class MainActivity : Activity() {
 
     private fun drawSettings() {
         val th = s.look
-        window.statusBarColor = th.grad[1]
-        window.insetsController?.setSystemBarsAppearance(8, 24)
+        applyStatusBar(th.grad[1])
         (box.parent as View).setBackgroundColor(th.bg)
         paintNav(3)
-        val settingsHeadFg = if (s.themeId == 1 && s.timer.focus) 0xFFF4F7FF.toInt() else DARK
+        val settingsHeadFg = if (s.themeId == 1) 0xFFF4F7FF.toInt() else DARK
         box.addView(cText("الإعدادات", 30f, settingsHeadFg, 900).apply {
             background = GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, th.grad).apply {
                 val r = dp(36).toFloat(); cornerRadii = floatArrayOf(0f, 0f, 0f, 0f, r, r, r, r)
@@ -199,7 +210,7 @@ open class MainActivity : Activity() {
         }
         val time = section("المؤقت")
         fun stepper(name: String, value: Int, max: Int, set: (Int) -> Unit) {
-            fun key(x: String, dir: Int) = cText(x, 22f, if (s.themeId == 1 && s.timer.focus) 0xFFF4F7FF.toInt() else DARK, 900).apply {
+            fun key(x: String, dir: Int) = cText(x, 22f, if (s.themeId == 1) 0xFFF4F7FF.toInt() else DARK, 900).apply {
                 background = box(th.focus, 22)
                 setOnClickListener {
                     val by = if (max == 30 || value < 5 || (dir < 0 && value <= 5)) 1 else 5
@@ -372,7 +383,7 @@ open class MainActivity : Activity() {
                 val by = if (name.startsWith("عدد") || v < 5 || (dir < 0 && v <= 5)) 1 else 5
                 edit.setText("${(v + dir * by).coerceIn(1, 180)}")
             }
-            fun key(x: String, dir: Int) = cText(x, 22f, if (s.themeId == 1 && s.timer.focus) 0xFFF4F7FF.toInt() else DARK, 900).apply { background = box(th.focus, 22); setOnClickListener { step(dir) } }
+            fun key(x: String, dir: Int) = cText(x, 22f, if (s.themeId == 1) 0xFFF4F7FF.toInt() else DARK, 900).apply { background = box(th.focus, 22); setOnClickListener { step(dir) } }
             val line = row(cText(name, 15f, th.ink))
             line.addView(View(this), at(0, 1, weight = 1f))
             line.addView(key("−", -1), at(dp(44), dp(44)))
